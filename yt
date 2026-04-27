@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+DOWNLOAD_DIR="$HOME/youtube"
+
+# Resolve dependencies
+YT_DLP="$(command -v yt-dlp 2>/dev/null || true)"
+FFMPEG="$(command -v ffmpeg 2>/dev/null || true)"
+
+if [[ -z "$YT_DLP" ]]; then
+  echo "Error: yt-dlp not found. Install with: pip3 install yt-dlp"
+  exit 1
+fi
+if [[ -z "$FFMPEG" ]]; then
+  echo "Error: ffmpeg not found. Install with: brew install ffmpeg"
+  exit 1
+fi
+
+usage() {
+  echo "Usage: yt -d <url>  [--audio]  [--quality 1080|720|480]"
+  echo ""
+  echo "  -d <url>          Download video (HD by default)"
+  echo "  --audio           Download audio only (MP3)"
+  echo "  --quality <res>   Set max resolution (default: 1080)"
+  exit "${1:-1}"
+}
+
+# Defaults
+URL=""
+AUDIO_ONLY=false
+QUALITY="1080"
+
+# Parse args
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    -d)
+      shift
+      URL="${1:-}"
+      ;;
+    --audio)
+      AUDIO_ONLY=true
+      ;;
+    --quality)
+      shift
+      QUALITY="${1:-1080}"
+      ;;
+    -h|--help)
+      usage 0
+      ;;
+    *)
+      echo "Unknown option: $1"
+      usage
+      ;;
+  esac
+  shift
+done
+
+[[ -z "$URL" ]] && usage
+
+mkdir -p "$DOWNLOAD_DIR"
+
+if $AUDIO_ONLY; then
+  echo "Downloading audio → $DOWNLOAD_DIR"
+  "$YT_DLP" \
+    --ffmpeg-location "$FFMPEG" \
+    -x --audio-format mp3 \
+    -o "$DOWNLOAD_DIR/%(title)s.%(ext)s" \
+    "$URL"
+else
+  echo "Downloading video (up to ${QUALITY}p) → $DOWNLOAD_DIR"
+  "$YT_DLP" \
+    --ffmpeg-location "$FFMPEG" \
+    -f "bestvideo[height<=${QUALITY}][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=${QUALITY}]+bestaudio/best[height<=${QUALITY}]" \
+    --merge-output-format mp4 \
+    -o "$DOWNLOAD_DIR/%(title)s.%(ext)s" \
+    "$URL"
+fi
+
+echo "Done! Saved to $DOWNLOAD_DIR"
