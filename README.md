@@ -12,7 +12,7 @@ brew install ffmpeg
 ## Install
 
 ```bash
-git clone https://github.com/isaacnunez2002/ytdownloader.git
+git clone https://github.com/izesik/ytdownloader.git
 cd ytdownloader
 chmod +x yt
 ln -s "$PWD/yt" /opt/homebrew/bin/yt
